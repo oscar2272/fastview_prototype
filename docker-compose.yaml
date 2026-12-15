@@ -1,0 +1,35 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: shortus
+      POSTGRES_USER: shortus
+      POSTGRES_PASSWORD: shortus-local
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shortus"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+  backend:
+    build: ./backend
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_DB: shortus
+      POSTGRES_USER: shortus
+      POSTGRES_PASSWORD: shortus-local
+    depends_on:
+      db:
+        condition: service_healthy
+    command: sh -c 'python manage.py migrate && python manage.py seed_demo && python manage.py runserver 0.0.0.0:8000'
+  frontend:
+    build: ./frontend
+    environment:
+      BACKEND_URL: http://backend:8000
+    ports:
+      - "127.0.0.1:5173:5173"
+    depends_on:
+      - backend
+volumes:
+  postgres-data:
