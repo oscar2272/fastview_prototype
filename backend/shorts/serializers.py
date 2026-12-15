@@ -25,4 +25,4 @@ class ProjectSerializer(ProjectSummarySerializer):
         fields = [*ProjectSummarySerializer.Meta.fields, "source_video_url", "candidates"]
 
     def get_source_video_url(self, project):
-        return settings.MEDIA_URL + "demo/design-podcast.mp4"
+        return settings.MEDIA_URL + "demo/design-podcast-clean.mp4"

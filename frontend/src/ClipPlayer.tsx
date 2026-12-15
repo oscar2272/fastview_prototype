@@ -1,5 +1,6 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
+import { DemoCaption, DemoWatermark } from "./DemoOverlays";
 
 export type ClipRange = { start_ms: number; end_ms: number };
 
@@ -8,10 +9,11 @@ export function timeLabel(seconds: number) {
   return [Math.floor(total / 60), total % 60].map(part => String(part).padStart(2, "0")).join(":");
 }
 
-export function ClipPlayer({ source, range, label }: {
+export function ClipPlayer({ source, range, label, suspended = false }: {
   source: string;
   range: ClipRange;
   label: string;
+  suspended?: boolean;
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const start = range.start_ms / 1000;
@@ -21,6 +23,10 @@ export function ClipPlayer({ source, range, label }: {
   const [playing, setPlaying] = useState(false);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState(false);
+
+  useEffect(() => {
+    if (suspended) video.current?.pause();
+  }, [suspended]);
 
   function syncPosition(element: HTMLVideoElement) {
     if (element.currentTime >= end) {
@@ -61,6 +67,8 @@ export function ClipPlayer({ source, range, label }: {
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
           onError={() => { setReady(false); setError(true); }} />
+        <DemoWatermark />
+        <DemoCaption timeMs={range.start_ms + elapsed * 1000} />
       </div>
       <div className="clip-controls">
         <button type="button" className="clip-button" aria-label={playing ? "일시 정지" : "영상 재생"}
