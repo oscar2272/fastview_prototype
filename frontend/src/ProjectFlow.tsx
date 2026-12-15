@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowRight, ChevronRight, Film, Plus } from "lucide-react";
+import { ArrowRight, ChevronRight, Plus } from "lucide-react";
 import { api } from "./api";
 import { ClipPlayer, timeLabel, type ClipRange } from "./ClipPlayer";
 import { ResultView } from "./ResultView";
+import { WorkflowSteps } from "./WorkflowSteps";
 
 type ProjectSummary = { id: number; title: string };
 type Candidate = ClipRange & { id: number; title: string; is_completed: boolean };
@@ -78,6 +79,12 @@ export function ProjectHome() {
       {error && <p role="alert" className="error">{error}</p>}
       <section className="workspace-panel projects-panel" aria-labelledby="projects-title">
         <h2 id="projects-title">내 제작 작업</h2>
+        <div className="project-filters" aria-label="작업 상태">
+          <span aria-current="true">전체</span>
+          <button type="button" disabled>할 일</button>
+          <button type="button" disabled>만드는 중</button>
+          <button type="button" disabled>완성</button>
+        </div>
         {loadError && <p role="alert" className="error">{loadError}</p>}
         {!projects && !loadError && <p role="status" className="subtle">제작 작업을 불러오는 중이에요.</p>}
         {projects?.length === 0 && <p className="subtle">아직 만든 숏폼이 없어요.</p>}
@@ -86,7 +93,7 @@ export function ProjectHome() {
             {projects.map(project => (
               <li key={project.id}>
                 <a href={projectUrl(project.id)}>
-                  <Film size={19} />
+                  <img className="project-thumbnail" src="/media/demo/watermark-before.webp" alt="" />
                   <span>{project.title}</span>
                   <span className="subtle">작업 {project.id}</span>
                   <ChevronRight size={17} />
@@ -108,6 +115,7 @@ function WorkflowHeading({ project, step }: { project: Project; step: "후보" |
         {step === "편집" && <><a href={projectUrl(project.id, undefined, "candidates")}>후보</a><ChevronRight size={14} /></>}
         <span>{step}</span>
       </nav>
+      <WorkflowSteps current={step} />
       <h1>{step === "후보" ? "숏폼 후보 고르기" : "후보 편집"}</h1>
       <p className="subtle">{project.title}</p>
     </header>
@@ -201,17 +209,25 @@ function CandidateEditor({ project, candidate }: { project: Project; candidate: 
   return (
     <>
       <WorkflowHeading project={project} step="편집" />
-      <div className="workflow-grid">
-        <section className="video-panel" aria-labelledby="edit-preview">
-          <ClipPlayer source={project.source_video_url} range={candidate} label="편집 영상 미리보기" />
-          <div className="video-footer">
-            <div>
-              <h2 id="edit-preview">영상 미리보기</h2>
-              <p className="subtle">원본 구간 {displayRange(candidate)}</p>
-            </div>
-          </div>
-        </section>
+      <div className="editor-candidates" aria-label="프로젝트 후보">
+        {project.candidates.map((item, index) => (
+          <span key={item.id} aria-current={item.id === candidate.id ? "true" : undefined}>
+            후보 {index + 1} · {displayRange(item)}
+          </span>
+        ))}
+      </div>
+      <div className="workflow-grid editor-grid">
         <form className="workspace-panel candidate-form" onSubmit={event => void complete(event)}>
+          <div className="editor-tools" aria-label="편집 메뉴">
+            <span aria-current="true">구간</span>
+            <button type="button" disabled>자막</button>
+            <button type="button" disabled>장면</button>
+            <button type="button" disabled>댓글</button>
+          </div>
+          <div className="editor-range">
+            <label>시작(초)<input readOnly value={(candidate.start_ms / 1000).toFixed(1)} /></label>
+            <label>끝(초)<input readOnly value={(candidate.end_ms / 1000).toFixed(1)} /></label>
+          </div>
           <label htmlFor="candidate-title">후보 제목</label>
           <input id="candidate-title" value={title} maxLength={120} required disabled={busy}
             onChange={event => setTitle(event.currentTarget.value)} />
@@ -220,6 +236,12 @@ function CandidateEditor({ project, candidate }: { project: Project; candidate: 
             {busy ? "저장 중…" : "영상 완성하기"} <ArrowRight size={16} />
           </button>
         </form>
+        <section className="video-panel" aria-labelledby="edit-preview">
+          <div className="video-footer editor-preview-heading">
+            <h2 id="edit-preview">실시간 미리보기</h2>
+          </div>
+          <ClipPlayer source={project.source_video_url} range={candidate} label="편집 영상 미리보기" />
+        </section>
       </div>
     </>
   );
