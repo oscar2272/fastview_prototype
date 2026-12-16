@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ExternalLink, X } from "lucide-react";
+import { Check, ExternalLink, X } from "lucide-react";
 import { timeLabel, type ClipRange } from "./ClipPlayer";
 import { DemoCaption, DemoWatermark } from "./DemoOverlays";
 
@@ -123,12 +123,13 @@ function useFrames(source: string, timeMs: number, feature: PreviewFeature, atte
   return capture;
 }
 
-export function ProPreview({ feature, title, source, range, billingUrl, onClose }: {
+export function ProPreview({ feature, title, source, range, billingUrl, plan, onClose }: {
   feature: PreviewFeature;
   title: string;
   source: string;
   range: ClipRange;
   billingUrl: string;
+  plan?: { name: string; monthlyPrice: string; url: string };
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -195,10 +196,23 @@ export function ProPreview({ feature, title, source, range, billingUrl, onClose 
             <button type="button" className="secondary-button" onClick={() => setAttempt(value => value + 1)}>다시 시도</button>
           </div>
         ) : <p className="preview-placeholder" role="status">같은 장면의 적용 전후를 준비하고 있어요.</p>}
+        {plan && (
+          <section className="preview-plan" aria-labelledby="preview-plan-title">
+            <div className="preview-plan-summary">
+              <p id="preview-plan-title">워터마크 제거 최저 요금제</p>
+              <h3>{plan.name}</h3>
+              <p className="preview-plan-price"><strong>{plan.monthlyPrice}</strong><span>/월</span></p>
+            </div>
+            <div className="preview-plan-details">
+              <span className="priority-label">지정 주제 · 2순위</span>
+              <p><Check size={16} /> 워터마크 제거 포함</p>
+            </div>
+          </section>
+        )}
         <footer className="preview-footer">
           <button type="button" className="secondary-button" onClick={() => dialog.current?.close()}>결과물로 돌아가기</button>
-          <a className="primary-button" href={billingUrl} target="_blank" rel="noreferrer">
-            요금제 보기 <ExternalLink size={15} />
+          <a className="primary-button" href={plan?.url ?? billingUrl} target="_blank" rel="noreferrer">
+            {plan ? plan.name + " 요금제 보기" : "요금제 보기"} <ExternalLink size={15} />
           </a>
         </footer>
       </div>

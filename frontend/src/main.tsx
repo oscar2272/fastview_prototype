@@ -1,16 +1,17 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import { createRoot } from "react-dom/client";
 import { ArrowRight, AudioLines, Film, Library, LogOut, Plus, Radio } from "lucide-react";
 import { api } from "./api";
-import { ProjectFlow, ProjectHome } from "./ProjectFlow";
+import { ProjectFlow, ProjectHome, ProjectStart } from "./ProjectFlow";
 import "./styles.css";
 
 function App() {
   const [authenticated, setAuthenticated] = useState<boolean | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const location = new URLSearchParams(window.location.search);
-  const projectId = location.get("project");
+  const [location, setLocation] = useState(() => new URL(window.location.href));
+  const projectId = location.searchParams.get("project");
+  const isStartingProject = location.searchParams.has("new") && !projectId;
 
   async function loadSession() {
     setError("");
@@ -27,6 +28,36 @@ function App() {
 
   useEffect(() => { void loadSession(); }, []);
 
+  useEffect(() => {
+    function onHistoryChange() {
+      setLocation(new URL(window.location.href));
+    }
+    window.addEventListener("popstate", onHistoryChange);
+    return () => window.removeEventListener("popstate", onHistoryChange);
+  }, []);
+
+  useEffect(() => {
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    else window.scrollTo(0, 0);
+  }, [location, authenticated]);
+
+  function navigate(href: string) {
+    const next = new URL(href, window.location.href);
+    if (next.href !== window.location.href) window.history.pushState(null, "", next.href);
+    setLocation(next);
+  }
+
+  function navigateLink(event: MouseEvent<HTMLDivElement>) {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (!(event.target instanceof Element)) return;
+    const link = event.target.closest<HTMLAnchorElement>("a[href]");
+    if (!link || link.target || link.hasAttribute("download")) return;
+    const destination = new URL(link.href);
+    if (destination.origin !== window.location.origin || destination.pathname !== "/") return;
+    event.preventDefault();
+    navigate(destination.href);
+  }
+
   async function changeSession(action: "login" | "logout") {
     setBusy(true);
     setError("");
@@ -41,7 +72,7 @@ function App() {
   }
 
   return (
-    <>
+    <div className={authenticated ? "studio-app" : undefined} onClick={navigateLink}>
       <header className="topbar">
         <div className="topbar-inner">
           <a className="brand" href="/"><span className="brand-icon"><AudioLines size={22} /></span> ShortUs <span>스튜디오</span></a>
@@ -58,8 +89,11 @@ function App() {
       <div className={authenticated ? "studio-shell" : undefined}>
         {authenticated && (
           <nav className="studio-navigation" aria-label="스튜디오 메뉴">
-            <a href="/"><Film size={18} /> 내 숏폼</a>
-            <a href="/#start-title"><Plus size={18} /> 새 숏폼</a>
+            <div className="studio-shorts-nav">
+              <a href="/" aria-current={isStartingProject ? undefined : projectId ? "location" : "page"}><Film size={18} /> 내 숏폼</a>
+              <a className="new-short-link" href="/?new" aria-label="새 숏폼" title="새 숏폼"
+                aria-current={isStartingProject ? "page" : undefined}><Plus size={18} /></a>
+            </div>
             <button type="button" disabled><Library size={18} /> 라이브러리</button>
             <button type="button" disabled><Radio size={18} /> 채널·발행</button>
           </nav>
@@ -83,12 +117,14 @@ function App() {
             </div>
           )}
           {authenticated && (
-            projectId ? <ProjectFlow projectId={projectId} candidateId={location.get("candidate")} stage={location.get("stage")} />
-              : <ProjectHome />
+            projectId ? (
+              <ProjectFlow key={location.search} projectId={projectId}
+                candidateId={location.searchParams.get("candidate")} stage={location.searchParams.get("stage")} navigate={navigate} />
+            ) : isStartingProject ? <ProjectStart navigate={navigate} standalone /> : <ProjectHome navigate={navigate} />
           )}
         </main>
       </div>
-    </>
+    </div>
   );
 }
 

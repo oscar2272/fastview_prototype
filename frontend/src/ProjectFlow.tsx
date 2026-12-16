@@ -41,8 +41,10 @@ function useResource<T>(path: string) {
   return { value, error };
 }
 
-export function ProjectHome() {
-  const { value: projects, error: loadError } = useResource<ProjectSummary[]>("/api/projects/");
+export function ProjectStart({ navigate, standalone = false }: {
+  navigate: (href: string) => void;
+  standalone?: boolean;
+}) {
   const creating = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -54,7 +56,7 @@ export function ProjectHome() {
     setError("");
     try {
       const project = await api<ProjectSummary>("/api/projects/", "POST");
-      window.location.assign(projectUrl(project.id));
+      navigate(projectUrl(project.id));
     } catch (reason) {
       setError((reason as Error).message);
       creating.current = false;
@@ -64,12 +66,10 @@ export function ProjectHome() {
 
   return (
     <>
-      <div className="page-heading">
-        <h1>내 숏폼</h1>
-      </div>
+      {standalone && <div className="page-heading"><h1>새 숏폼 만들기</h1></div>}
       <section className="workspace-panel project-start" aria-labelledby="start-title">
         <div>
-          <h2 id="start-title">새 숏폼 만들기</h2>
+          <h2 id="start-title">{standalone ? "데모 원본 영상" : "새 숏폼 만들기"}</h2>
           <p className="subtle">준비된 디자인 팟캐스트에서 숏폼 후보를 확인하세요.</p>
         </div>
         <button type="button" className="primary-button" disabled={busy} onClick={() => void createProject()}>
@@ -77,6 +77,19 @@ export function ProjectHome() {
         </button>
       </section>
       {error && <p role="alert" className="error">{error}</p>}
+    </>
+  );
+}
+
+export function ProjectHome({ navigate }: { navigate: (href: string) => void }) {
+  const { value: projects, error: loadError } = useResource<ProjectSummary[]>("/api/projects/");
+
+  return (
+    <>
+      <div className="page-heading">
+        <h1>내 숏폼</h1>
+      </div>
+      <ProjectStart navigate={navigate} />
       <section className="workspace-panel projects-panel" aria-labelledby="projects-title">
         <h2 id="projects-title">내 제작 작업</h2>
         <div className="project-filters" aria-label="작업 상태">
@@ -126,10 +139,8 @@ function CandidateList({ project }: { project: Project }) {
   const previous = project.candidates.find(item =>
     String(item.id) === window.sessionStorage.getItem(selectionKey(project.id))
   ) ?? project.candidates[0];
-  const [previewId, setPreviewId] = useState(previous?.id);
   const [selectedId, setSelectedId] = useState(previous?.id);
-  const candidate = project.candidates.find(item => item.id === previewId);
-  const selected = project.candidates.find(item => item.id === selectedId);
+  const candidate = project.candidates.find(item => item.id === selectedId);
 
   return (
     <>
@@ -149,28 +160,21 @@ function CandidateList({ project }: { project: Project }) {
             <h2 id="candidates-title">숏폼 후보 {project.candidates.length}개</h2>
             <fieldset className="candidate-list" aria-label="편집할 후보">
               {project.candidates.map((item, index) => (
-                <div key={item.id} className="candidate-card" data-selected={selectedId === item.id}>
-                  <button type="button" className="candidate-preview-button"
-                    aria-label={"후보 " + (index + 1) + " 미리보기 · " + item.title}
-                    aria-pressed={candidate.id === item.id} onClick={() => setPreviewId(item.id)}>
+                <label key={item.id} className="candidate-card" data-selected={selectedId === item.id}>
+                  <span className="candidate-card-copy">
                     <span className="candidate-meta">후보 {index + 1} · {displayRange(item)}{item.is_completed && " · 완성"}</span>
                     <strong>{item.title}</strong>
-                  </button>
+                  </span>
                   <input type="radio" name="candidate" checked={selectedId === item.id}
-                    aria-label={"후보 " + (index + 1) + " 고르기"} onChange={() => {
-                      setSelectedId(item.id);
-                      setPreviewId(item.id);
-                    }} />
-                </div>
+                    aria-label={"후보 " + (index + 1) + " 고르기"} onChange={() => setSelectedId(item.id)} />
+                </label>
               ))}
             </fieldset>
-            {selected && (
-              <div className="candidate-actions">
-                <a className="primary-button" href={projectUrl(project.id, selected.id, selected.is_completed ? "result" : "edit")}>
-                  {selected.is_completed ? "선택한 후보 결과 보기" : "선택한 후보 편집하기"} <ArrowRight size={16} />
-                </a>
-              </div>
-            )}
+            <div className="candidate-actions">
+              <a className="primary-button" href={projectUrl(project.id, candidate.id, candidate.is_completed ? "result" : "edit")}>
+                {candidate.is_completed ? "선택한 후보 결과 보기" : "선택한 후보 편집하기"} <ArrowRight size={16} />
+              </a>
+            </div>
           </section>
         </div>
       ) : <p role="status">표시할 후보가 없어요.</p>}
@@ -178,7 +182,11 @@ function CandidateList({ project }: { project: Project }) {
   );
 }
 
-function CandidateEditor({ project, candidate }: { project: Project; candidate: Candidate }) {
+function CandidateEditor({ project, candidate, navigate }: {
+  project: Project;
+  candidate: Candidate;
+  navigate: (href: string) => void;
+}) {
   const [title, setTitle] = useState(candidate.title);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -198,7 +206,7 @@ function CandidateEditor({ project, candidate }: { project: Project; candidate: 
     try {
       await api<Candidate>(path, "PATCH", { title: title.trim() });
       await api<Candidate>(path + "complete/", "POST");
-      window.location.assign(projectUrl(project.id, candidate.id, "result"));
+      navigate(projectUrl(project.id, candidate.id, "result"));
     } catch (reason) {
       setError((reason as Error).message);
       completing.current = false;
@@ -247,10 +255,11 @@ function CandidateEditor({ project, candidate }: { project: Project; candidate: 
   );
 }
 
-export function ProjectFlow({ projectId, candidateId, stage }: {
+export function ProjectFlow({ projectId, candidateId, stage, navigate }: {
   projectId: string;
   candidateId: string | null;
   stage: string | null;
+  navigate: (href: string) => void;
 }) {
   const { value: project, error } = useResource<Project>("/api/projects/" + encodeURIComponent(projectId) + "/");
   if (error) return <p role="alert" className="error">{error} <a href="/">내 숏폼으로</a></p>;
@@ -266,6 +275,6 @@ export function ProjectFlow({ projectId, candidateId, stage }: {
       <ResultView title={selected.title} source={project.source_video_url} range={selected} />
     );
   }
-  if (selected) return <CandidateEditor project={project} candidate={selected} />;
+  if (selected) return <CandidateEditor project={project} candidate={selected} navigate={navigate} />;
   return <CandidateList project={project} />;
 }
