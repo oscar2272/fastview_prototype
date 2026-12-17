@@ -2,6 +2,7 @@ import { useEffect, useState, type MouseEvent } from "react";
 import { createRoot } from "react-dom/client";
 import { ArrowRight, AudioLines, Film, Library, LogOut, Plus, Radio } from "lucide-react";
 import { api } from "./api";
+import { LandingPage } from "./LandingPage";
 import { ProjectFlow, ProjectHome, ProjectStart } from "./ProjectFlow";
 import "./styles.css";
 
@@ -109,6 +110,10 @@ function App() {
                 <button className="primary-button" disabled={busy} onClick={() => void changeSession("login")}>
                   데모 계정으로 로그인 <ArrowRight size={18} />
                 </button>
+                <a className="studio-landing-link" href="/landing/ko">
+                  <span className="priority-label">자유 주제 · 1순위 구현</span>
+                  랜딩 페이지 보기 <ArrowRight size={16} />
+                </a>
               </section>
               <aside className="login-intro" aria-label="스튜디오 소개">
                 <img src="/media/demo/watermark-before.webp" alt="두 사람이 대화하는 데모 영상 장면" />
@@ -128,4 +133,5 @@ function App() {
   );
 }
 
-createRoot(document.getElementById("root")!).render(<App />);
+const isLanding = /^\/landing\/ko\/?$/.test(window.location.pathname);
+createRoot(document.getElementById("root")!).render(isLanding ? <LandingPage /> : <App />);

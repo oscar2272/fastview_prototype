@@ -326,6 +326,9 @@ video { display: block; width: 100%; height: 100%; }
   margin: 40px auto;
 }
 .login-layout .login-panel { display: grid; align-content: center; justify-items: start; margin: 0; }
+.studio-landing-link { display: inline-flex; align-items: center; gap: 5px; color: var(--blue); font-size: 14px; text-underline-offset: 3px; }
+.login-panel .studio-landing-link { margin-top: 14px; }
+.project-home-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .login-intro { overflow: hidden; border-radius: 17px; color: white; background: #101c30; }
 .login-intro img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
 .login-intro > div { padding: 20px; }
