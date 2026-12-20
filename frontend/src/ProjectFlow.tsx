@@ -86,8 +86,12 @@ export function ProjectHome({ navigate }: { navigate: (href: string) => void }) 
 
   return (
     <>
-      <div className="page-heading">
+      <div className="page-heading project-home-heading">
         <h1>내 숏폼</h1>
+        <a className="studio-landing-link" href="/landing/ko">
+          <span className="priority-label">자유 주제 · 1순위 구현</span>
+          랜딩 페이지 보기 <ArrowRight size={16} />
+        </a>
       </div>
       <ProjectStart navigate={navigate} />
       <section className="workspace-panel projects-panel" aria-labelledby="projects-title">
